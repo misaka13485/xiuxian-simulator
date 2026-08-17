@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#14181f">
+<title>修仙模拟器</title>
+<style>
+  :root {
+    --bg: #14181f;
+    --panel: #1c222c;
+    --panel-2: #232b38;
+    --border: #2f3a4a;
+    --gold: #d4af37;
+    --gold-soft: #e6c96b;
+    --jade: #4fd1c5;
+    --jade-dim: #2c8a82;
+    --danger: #e05a5a;
+    --text: #e8e4d8;
+    --text-dim: #9aa3b2;
+    --btn: #2a3547;
+    --btn-hover: #35435c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #22303f 0%, transparent 60%),
+      linear-gradient(180deg, #10141b 0%, #14181f 100%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 12px 12px 96px; }
+
+  /* 标题 */
+  header { text-align: center; padding: 18px 0 10px; }
+  header h1 {
+    margin: 0; font-size: 26px; letter-spacing: 6px; font-weight: 700;
+    color: var(--gold); text-shadow: 0 0 18px rgba(212,175,55,.35);
+  }
+  header .sub { color: var(--text-dim); font-size: 12px; margin-top: 4px; letter-spacing: 2px; }
+
+  /* 卡片 */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.35);
+  }
+
+  /* 角色信息 */
+  .identity { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .name { font-size: 19px; font-weight: 600; }
+  .realm-tag {
+    font-size: 13px; color: var(--jade);
+    border: 1px solid var(--jade-dim); border-radius: 20px;
+    padding: 2px 12px; background: rgba(79,209,197,.08);
+    white-space: nowrap;
+  }
+  .meta-row { display: flex; gap: 18px; margin-top: 10px; flex-wrap: wrap; }
+  .meta { font-size: 13px; color: var(--text-dim); }
+  .meta b { color: var(--text); font-weight: 600; }
+
+  /* 进度条 */
+  .bar-wrap { margin-top: 12px; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+  .bar {
+    height: 12px; background: #10141b; border-radius: 8px; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .bar-fill {
+    height: 100%; border-radius: 8px; transition: width .45s cubic-bezier(.22,.8,.36,1);
+    background: linear-gradient(90deg, #2c8a82, #4fd1c5);
+  }
+  .bar-fill.gold { background: linear-gradient(90deg, #a9832f, #e6c96b); }
+
+  /* 资源 */
+  .res-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .res {
+    background: var(--panel-2); border-radius: 10px; padding: 8px 10px; text-align: center;
+    border: 1px solid var(--border);
+  }
+  .res .v { font-size: 16px; font-weight: 700; }
+  .res .k { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .res .v.gold { color: var(--gold-soft); }
+  .res .v.jade { color: var(--jade); }
+
+  /* 行动按钮 */
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .act {
+    background: var(--btn); border: 1px solid var(--border); border-radius: 12px;
+    color: var(--text); padding: 14px 8px; text-align: center; cursor: pointer;
+    font-size: 15px; font-weight: 600; transition: transform .06s, background .2s;
+    -webkit-user-select: none; user-select: none;
+  }
+  .act:active { transform: scale(.96); background: var(--btn-hover); }
+  .act .hint { display: block; font-size: 11px; color: var(--text-dim); font-weight: 400; margin-top: 3px; }
+  .act.primary { border-color: var(--gold); color: var(--gold-soft); background: rgba(212,175,55,.08); }
+  .act.primary:active { background: rgba(212,175,55,.16); }
+  .act.danger { border-color: var(--danger); color: var(--danger); }
+  .act.disabled { opacity: .4; pointer-events: none; }
+
+  /* 丹药/背包 */
+  .inv { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .pill {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 6px 12px; font-size: 13px; cursor: pointer; transition: background .2s;
+  }
+  .pill:active { background: var(--btn-hover); }
+  .pill .n { color: var(--gold-soft); }
+
+  /* 日志 */
+  .log { max-height: 220px; overflow-y: auto; font-size: 13px; }
+  .log p { margin: 0 0 7px; padding-left: 8px; border-left: 2px solid var(--border); color: var(--text-dim); }
+  .log p.good { border-color: var(--jade); color: var(--text); }
+  .log p.bad { border-color: var(--danger); color: #f0b8b8; }
+  .log p.event { border-color: var(--gold); color: var(--gold-soft); }
+  .log p.sys { border-color: var(--text-dim); color: var(--text-dim); font-style: italic; }
+  .empty { color: var(--text-dim); font-size: 13px; text-align: center; padding: 14px 0; }
+
+  /* 结局遮罩 */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(8,10,14,.9); z-index: 50;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+    backdrop-filter: blur(4px);
+  }
+  .overlay .box { text-align: center; max-width: 420px; }
+  .overlay .title { font-size: 34px; letter-spacing: 6px; margin-bottom: 10px; }
+  .overlay .title.ascend { color: var(--gold); }
+  .overlay .title.dead { color: var(--danger); }
+  .overlay .desc { color: var(--text-dim); font-size: 14px; margin-bottom: 22px; }
+  .overlay button {
+    background: var(--gold); color: #1a1408; border: none; border-radius: 12px;
+    padding: 12px 28px; font-size: 16px; font-weight: 700; cursor: pointer;
+    letter-spacing: 2px;
+  }
+  .overlay button:active { transform: scale(.96); }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>修仙模拟器</h1>
+    <div class="sub">凡人亦可问长生</div>
+  </header>
+
+  <!-- 角色卡 -->
+  <div class="card" id="charCard">
+    <div class="identity">
+      <span class="name" id="charName">无名修士</span>
+      <span class="realm-tag" id="realmTag">炼气期</span>
+    </div>
+    <div class="meta-row">
+      <div class="meta">年龄 <b id="ageVal">16</b></div>
+      <div class="meta">寿元 <b id="lifespanVal">100</b></div>
+      <div class="meta">灵根 <b id="rootVal">—</b></div>
+      <div class="meta">功法 <b id="artVal">—</b></div>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar-label"><span>修为</span><span id="cultText">0 / 100</span></div>
+      <div class="bar"><div class="bar-fill" id="cultBar" style="width:0%"></div></div>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar-label"><span>灵气</span><span id="spiritText">100 / 100</span></div>
+      <div class="bar"><div class="bar-fill gold" id="spiritBar" style="width:100%"></div></div>
+    </div>
+    <div class="res-row">
+      <div class="res"><div class="v gold" id="stoneVal">50</div><div class="k">灵石</div></div>
+      <div class="res"><div class="v jade" id="pillCount">0</div><div class="k">丹药</div></div>
+      <div class="res"><div class="v" id="treasureVal">无</div><div class="k">法宝</div></div>
+    </div>
+  </div>
+
+  <!-- 行动 -->
+  <div class="card">
+    <div class="actions">
+      <div class="act" id="btnCultivate">闭关修炼<span class="hint">耗 1 年 · 涨修为</span></div>
+      <div class="act" id="btnAdventure">云游历练<span class="hint">耗 1~3 年 · 有奇遇</span></div>
+      <div class="act" id="btnPill">服用丹药<span class="hint">消耗丹药 · 涨修为</span></div>
+      <div class="act primary" id="btnBreakthrough">冲击突破<span class="hint">修为满时可用</span></div>
+      <div class="act danger" id="btnExplore">探索秘境<span class="hint">高风险 · 高回报</span></div>
+      <div class="act" id="btnMeditate">静心调息<span class="hint">耗 1 年 · 回灵气</span></div>
+    </div>
+  </div>
+
+  <!-- 背包 -->
+  <div class="card">
+    <div style="font-size:13px;color:var(--text-dim);margin-bottom:2px;">背包 · 丹药（点击服用）</div>
+    <div class="inv" id="bag"></div>
+  </div>
+
+  <!-- 日志 -->
+  <div class="card">
+    <div style="font-size:13px;color:var(--text-dim);margin-bottom:6px;">修行日志</div>
+    <div class="log" id="logBox"><div class="empty">踏入修仙之路，从此刻开始……</div></div>
+  </div>
+</div>
+
+<!-- 结局遮罩 -->
+<div class="overlay hidden" id="overlay">
+  <div class="box">
+    <div class="title" id="endTitle"></div>
+    <div class="desc" id="endDesc"></div>
+    <button id="btnRestart">重新入世</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- 数据 ----------
+  const REALMS = [
+    { name: "炼气期", lifespan: 100,   need: 100,  breakthrough: 0.90 },
+    { name: "筑基期", lifespan: 200,   need: 240,  breakthrough: 0.80 },
+    { name: "金丹期", lifespan: 500,   need: 560,  breakthrough: 0.70 },
+    { name: "元婴期", lifespan: 1000,  need: 1300, breakthrough: 0.62 },
+    { name: "化神期", lifespan: 2000,  need: 3000, breakthrough: 0.55 },
+    { name: "炼虚期", lifespan: 4000,  need: 6800, breakthrough: 0.48 },
+    { name: "合体期", lifespan: 8000,  need: 15000,breakthrough: 0.42 },
+    { name: "大乘期", lifespan: 16000, need: 32000,breakthrough: 0.36 },
+    { name: "渡劫期", lifespan: 32000, need: 65000,breakthrough: 0.30 },
+    { name: "真仙境", lifespan: Infinity, need: Infinity, breakthrough: 0 }
+  ];
+
+  const ARTS = ["引气诀", "凝元功", "金丹大道", "元婴化神术", "周天星斗诀", "阴阳归元功", "混沌天经", "太虚混元经", "九天雷法", "无上仙诀"];
+
+  const ROOTS = [
+    { name: "天灵根", mult: 3.0, desc: "万中无一的绝顶资质" },
+    { name: "地灵根", mult: 2.2, desc: "上佳资质" },
+    { name: "玄灵根", mult: 1.6, desc: "中上资质" },
+    { name: "黄灵根", mult: 1.1, desc: "寻常资质" },
+    { name: "杂灵根", mult: 0.7, desc: "资质驳杂，修行艰难" }
+  ];
+
+  const PILLS = [
+    { id: "juqi",   name: "聚气丹",   cult: 60,  price: 30,  desc: "温养修为，炼气筑基期服用尤佳" },
+    { id: "ningyuan",name: "凝元丹",  cult: 200, price: 80,  desc: "蕴含精纯元气" },
+    { id: "jindan", name: "金元丹",   cult: 600, price: 200, desc: "金丹期以上修士常用" },
+    { id: "tianji", name: "天机丹",   cult: 1800,price: 600, desc: "夺天地造化，可大幅提升修为" },
+    { id: "shouyuan",name: "延寿丹",  cult: 0,   price: 400, desc: "服用后延寿 50 载", life: 50 }
+  ];
+
+  const TREASURES = [
+    { name: "青锋剑", atk: 1 },
+    { name: "玄龟盾", atk: 1 },
+    { name: "离火珠", atk: 2 },
+    { name: "混元幡", atk: 2 },
+    { name: "诛仙剑", atk: 3 }
+  ];
+
+  // 随机事件池
+  const EVENTS = [
+    { w: 10, text: "你在山涧偶遇一位垂钓老翁，相谈甚欢，道心愈发澄明。", eff: s => { s.cult += 30 * gain(s); s.log("good", "道心澄明，修为 +" + fmt(30 * gain(s))); } },
+    { w: 10, text: "山门前有前辈讲道，你旁听半日，茅塞顿开。", eff: s => { s.cult += 40 * gain(s); s.log("good", "听道有悟，修为 +" + fmt(40 * gain(s))); } },
+    { w: 8,  text: "你在集市淘到一枚旧玉简，竟记载着失传的吐纳法门。", eff: s => { s.cult += 55 * gain(s); s.log("good", "得吐纳法门，修为 +" + fmt(55 * gain(s))); } },
+    { w: 8,  text: "天降灵雨，你盘坐雨中吸纳灵气，浑身舒畅。", eff: s => { s.spirit = cap(s.spirit + 40); s.log("good", "灵气回复 40"); } },
+    { w: 7,  text: "你在山中寻得一株百年灵草，可炼制丹药。", eff: s => { addPill(s, "juqi"); s.log("good", "获得聚气丹 ×1"); } },
+    { w: 5,  text: "机缘巧合，你拾得前人遗落的灵石。", eff: s => { const n = 20 + rand(40); s.stones += n; s.log("good", "获得灵石 ×" + n); } },
+    { w: 5,  text: "你误入一座废弃洞府，得遗宝一件。", eff: s => { gainTreasure(s); } },
+    { w: 6,  text: "路遇妖兽，你奋力搏杀，侥幸得胜。", eff: s => { const n = 15 + rand(30); s.stones += n; s.cult += 25 * gain(s); s.log("good", "斩妖得灵石 ×" + n + "，修为 +" + fmt(25 * gain(s))); } },
+    { w: 6,  text: "你被妖兽所伤，狼狈逃回，元气受损。", eff: s => { const d = 8 + rand(12); s.lifespan -= d; s.log("bad", "重伤，寿元 -" + d); } },
+    { w: 4,  text: "你误入凶险禁地，九死一生才得以脱身。", eff: s => { const d = 15 + rand(20); s.lifespan -= d; s.log("bad", "险死还生，寿元 -" + d); } },
+    { w: 3,  text: "仇家寻上门来，你被夺走部分灵石。", eff: s => { const n = Math.min(s.stones, 15 + rand(25)); s.stones -= n; s.log("bad", "被夺灵石 ×" + n); } },
+    { w: 2,  text: "你心魔丛生，险些走火入魔，道基受损。", eff: s => { s.cult = Math.max(0, s.cult - 60); s.log("bad", "道基受损，修为 -60"); } }
+  ];
+
+  // ---------- 状态 ----------
+  let S = null;
+  const KEY = "xiuxian_save_v1";
+
+  function defaultState() {
+    const root = ROOTS[Math.floor(Math.random() * ROOTS.length)];
+    return {
+      name: "无名修士",
+      realm: 0,
+      age: 16,
+      lifespan: REALMS[0].lifespan,
+      cult: 0,
+      spirit: 100,
+      stones: 50,
+      root: root.name,
+      pills: { juqi: 1 },   // 初始送一颗聚气丹
+      treasure: null,
+      alive: true,
+      ascended: false,
+      ended: false
+    };
+  }
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function load() {
+    try { const d = localStorage.getItem(KEY); if (d) return Object.assign(defaultState(), JSON.parse(d)); } catch (e) {}
+    return defaultState();
+  }
+
+  // ---------- 工具 ----------
+  function rand(n) { return Math.floor(Math.random() * n); }
+  function cap(v) { return Math.max(0, Math.min(100, v)); }
+  function fmt(n) { return Math.round(n); }
+  function gain(s) { const r = ROOTS.find(x => x.name === s.root) || ROOTS[4]; return r.mult; }
+
+  function needOf(s) { return REALMS[s.realm].need; }
+
+  function addPill(s, id, n) { n = n || 1; s.pills[id] = (s.pills[id] || 0) + n; }
+
+  function gainTreasure(s) {
+    const pool = TREASURES.filter(t => !s.treasure || t.atk > s.treasure.atk);
+    const t = (pool.length ? pool : TREASURES)[rand(pool.length || TREASURES.length)];
+    if (!s.treasure || t.atk > s.treasure.atk) { s.treasure = t; s.log("good", "获得法宝「" + t.name + "」"); }
+    else { s.stones += 50; s.log("good", "获得法宝「" + t.name + "」但不如现有，变卖得灵石 ×50"); }
+  }
+
+  // ---------- 日志 ----------
+  function log(s, kind, msg) {
+    const box = document.getElementById("logBox");
+    const p = document.createElement("p");
+    p.className = kind || "";
+    p.textContent = "【" + s.age + "岁】" + msg;
+    box.prepend(p);
+    while (box.children.length > 60) box.removeChild(box.lastChild);
+  }
+  function sysLog(msg) {
+    const box = document.getElementById("logBox");
+    const p = document.createElement("p");
+    p.className = "sys";
+    p.textContent = msg;
+    box.prepend(p);
+  }
+
+  // ---------- 渲染 ----------
+  function render() {
+    const realm = REALMS[S.realm];
+    document.getElementById("charName").textContent = S.name;
+    document.getElementById("realmTag").textContent = realm.name;
+    document.getElementById("ageVal").textContent = S.age;
+    document.getElementById("lifespanVal").textContent = S.lifespan === Infinity ? "∞" : S.lifespan;
+    document.getElementById("rootVal").textContent = S.root;
+    document.getElementById("artVal").textContent = ARTS[S.realm];
+
+    const need = needOf(S);
+    const pct = Math.min(100, S.cult / need * 100);
+    document.getElementById("cultText").textContent = fmt(S.cult) + " / " + (need === Infinity ? "∞" : fmt(need));
+    document.getElementById("cultBar").style.width = pct + "%";
+    document.getElementById("spiritText").textContent = fmt(S.spirit) + " / 100";
+    document.getElementById("spiritBar").style.width = S.spirit + "%";
+    document.getElementById("stoneVal").textContent = S.stones;
+
+    const pcount = Object.values(S.pills).reduce((a, b) => a + b, 0);
+    document.getElementById("pillCount").textContent = pcount;
+    document.getElementById("treasureVal").textContent = S.treasure ? S.treasure.name : "无";
+
+    // 背包
+    const bag = document.getElementById("bag");
+    bag.innerHTML = "";
+    const ids = Object.keys(S.pills).filter(id => S.pills[id] > 0);
+    if (!ids.length) { bag.innerHTML = '<span class="empty">空空如也</span>'; }
+    ids.forEach(id => {
+      const pill = PILLS.find(p => p.id === id);
+      const b = document.createElement("div");
+      b.className = "pill";
+      b.innerHTML = '<span class="n">' + pill.name + '</span> ×' + S.pills[id];
+      b.title = pill.desc;
+      b.onclick = () => takePill(id);
+      bag.appendChild(b);
+    });
+
+    // 突破按钮状态
+    const bb = document.getElementById("btnBreakthrough");
+    if (S.cult >= need && need !== Infinity) bb.classList.remove("disabled");
+    else bb.classList.add("disabled");
+
+    // 真仙已达，无突破
+    if (S.ascended) { bb.classList.add("disabled"); }
+
+    save();
+  }
+
+  // ---------- 结局 ----------
+  function endGame(title, desc, ascend) {
+    S.alive = false; S.ended = true;
+    if (ascend) S.ascended = true;
+    save();
+    document.getElementById("endTitle").textContent = title;
+    document.getElementById("endTitle").className = "title " + (ascend ? "ascend" : "dead");
+    document.getElementById("endDesc").textContent = desc;
+    document.getElementById("overlay").classList.remove("hidden");
+  }
+
+  function checkDeath() {
+    if (!S.alive) return true;
+    if (S.age >= S.lifespan) {
+      endGame("寿元耗尽", "你于" + S.age + "岁坐化，终未能问鼎长生。这一世修行，止步于" + REALMS[S.realm].name + "。", false);
+      return true;
+    }
+    if (S.realm === 9 && !S.ended) {
+      endGame("羽化飞升", "你历经千难万险，终于渡过九重天劫，飞升成仙，与天地同寿！", true);
+      return true;
+    }
+    return false;
+  }
+
+  // ---------- 年岁流逝 + 随机事件 ----------
+  function passYears(s, n) {
+    for (let i = 0; i < n; i++) {
+      if (checkDeath()) return;
+      s.age++;
+      if (Math.random() < 0.30) triggerEvent(s);
+      if (checkDeath()) return;
+    }
+    render();
+  }
+
+  function triggerEvent(s) {
+    const total = EVENTS.reduce((a, e) => a + e.w, 0);
+    let r = Math.random() * total;
+    for (const e of EVENTS) { r -= e.w; if (r <= 0) { log(s, "event", e.text); e.eff(s); return; } }
+  }
+
+  // ---------- 行动 ----------
+  function cultivate() {
+    if (checkDeath()) return;
+    const cost = 5 + Math.floor(rand(6)); // 5~10 灵气
+    if (S.spirit < cost) { sysLog("灵气不足，无法专心修炼，请先静心调息。"); return; }
+    S.spirit = cap(S.spirit - cost);
+    let base = 12 + rand(14); // 12~25
+    base *= gain(S);
+    // 法宝微幅加成
+    if (S.treasure) base *= (1 + S.treasure.atk * 0.05);
+    S.cult += base;
+    log(S, "good", "闭关一年，勤修" + ARTS[S.realm] + "，修为 +" + fmt(base));
+    // 走火入魔
+    if (Math.random() < 0.05) {
+      const d = 6 + rand(10);
+      S.lifespan -= d;
+      log(S, "bad", "练功岔气，走火入魔，寿元 -" + d);
+    }
+    passYears(S, 1);
+  }
+
+  function adventure() {
+    if (checkDeath()) return;
+    const years = 1 + rand(3);
+    log(S, "", "你下山云游历练，浪迹江湖 " + years + " 年。");
+    const roll = Math.random();
+    if (roll < 0.45) {
+      const n = 15 + rand(40);
+      S.stones += n;
+      log(S, "good", "历练所得，灵石 +" + n);
+    } else if (roll < 0.70) {
+      const ids = ["juqi", "ningyuan", "jindan"];
+      const id = ids[rand(ids.length)];
+      addPill(S, id);
+      log(S, "good", "获得" + PILLS.find(p => p.id === id).name + " ×1");
+    } else if (roll < 0.85) {
+      gainTreasure(S);
+    } else if (roll < 0.95) {
+      const d = 5 + rand(10);
+      S.lifespan -= d;
+      log(S, "bad", "遭遇强敌负伤，寿元 -" + d);
+    } else {
+      const n = Math.min(S.stones, 10 + rand(30));
+      S.stones -= n;
+      log(S, "bad", "路遇劫匪，被夺灵石 ×" + n);
+    }
+    passYears(S, years);
+  }
+
+  function takePill(id) {
+    if (checkDeath()) return;
+    if (!S.pills[id] || S.pills[id] <= 0) return;
+    const pill = PILLS.find(p => p.id === id);
+    S.pills[id]--;
+    if (pill.cult) {
+      S.cult += pill.cult;
+      log(S, "good", "服下" + pill.name + "，修为 +" + pill.cult);
+    }
+    if (pill.life) {
+      S.lifespan += pill.life;
+      log(S, "good", "服下" + pill.name + "，寿元 +" + pill.life);
+    }
+    passYears(S, 0);
+    render();
+  }
+
+  function breakthrough() {
+    if (checkDeath()) return;
+    const need = needOf(S);
+    if (S.cult < need || need === Infinity) { sysLog("修为未满，无法冲击境界。"); return; }
+    const realm = REALMS[S.realm];
+    const spiritBonus = S.spirit >= 60 ? 0.10 : 0;
+    const treasureBonus = S.treasure ? S.treasure.atk * 0.03 : 0;
+    let chance = realm.breakthrough + spiritBonus + treasureBonus;
+    chance = Math.min(0.95, chance);
+
+    log(S, "", "你闭关冲击「" + REALMS[S.realm + 1].name + "」，成败在此一举……");
+    S.spirit = cap(S.spirit - 50);
+
+    if (Math.random() < chance) {
+      const next = S.realm + 1;
+      S.realm = next;
+      S.lifespan = REALMS[next].lifespan;
+      S.cult = 0;
+      log(S, "event", "突破成功！你已臻至" + REALMS[next].name + "，寿元大增。");
+      if (next === 9) { render(); endGame("羽化飞升", "你渡过九重天劫，羽化登仙，从此与天地同寿！", true); return; }
+    } else {
+      S.cult = Math.max(0, S.cult - need * 0.3);
+      if (S.realm >= 7 && Math.random() < 0.5) {
+        // 高境界失败可能陨落
+        endGame("渡劫失败", "你在冲击更高境界时未能扛过天劫，形神俱灭。", false);
+        return;
+      }
+      const d = 5 + rand(15);
+      S.lifespan -= d;
+      log(S, "bad", "突破失败，元气大伤，寿元 -" + d + "，修为折损。");
+    }
+    passYears(S, 1);
+  }
+
+  function explore() {
+    if (checkDeath()) return;
+    const roll = Math.random();
+    log(S, "", "你孤身闯入秘境，凶险与机缘并存。");
+    if (roll < 0.30) {
+      const n = 60 + rand(120);
+      S.stones += n;
+      log(S, "good", "秘境满载而归，灵石 +" + n);
+      if (Math.random() < 0.5) { const id = "tianji"; addPill(S, id); log(S, "good", "得" + PILLS.find(p => p.id === id).name + " ×1"); }
+    } else if (roll < 0.50) {
+      gainTreasure(S);
+      S.cult += 80 * gain(S);
+      log(S, "good", "秘境悟道，修为 +" + fmt(80 * gain(S)));
+    } else if (roll < 0.75) {
+      const d = 10 + rand(20);
+      S.lifespan -= d;
+      log(S, "bad", "秘境凶险，重伤而返，寿元 -" + d);
+    } else {
+      if (Math.random() < 0.5) { endGame("陨落秘境", "你在秘境深处遭遇上古凶兽，不幸陨落。", false); return; }
+      const d = 20 + rand(25);
+      S.lifespan -= d;
+      log(S, "bad", "秘境凶险，重伤而返，寿元 -" + d);
+    }
+    passYears(S, 2);
+  }
+
+  function meditate() {
+    if (checkDeath()) return;
+    S.spirit = cap(S.spirit + 35 + rand(20));
+    log(S, "", "你静心调息，吐纳天地灵气，灵气回复。");
+    passYears(S, 1);
+  }
+
+  // ---------- 初始化 ----------
+  function start() {
+    S = load();
+    const box = document.getElementById("logBox");
+    box.innerHTML = "";
+    sysLog("你出身平凡，身负" + S.root + "，于十六岁踏入修仙之路。");
+    render();
+
+    document.getElementById("btnCultivate").onclick = cultivate;
+    document.getElementById("btnAdventure").onclick = adventure;
+    document.getElementById("btnPill").onclick = () => { if (Object.values(S.pills).some(v => v > 0)) sysLog("点击背包中的丹药即可服用。"); else sysLog("你没有丹药，可去云游历练或探索秘境获取。"); };
+    document.getElementById("btnBreakthrough").onclick = breakthrough;
+    document.getElementById("btnExplore").onclick = explore;
+    document.getElementById("btnMeditate").onclick = meditate;
+    document.getElementById("btnRestart").onclick = () => { localStorage.removeItem(KEY); location.reload(); };
+  }
+
+  document.addEventListener("DOMContentLoaded", start);
+})();
+</script>
+</body>
+</html>
